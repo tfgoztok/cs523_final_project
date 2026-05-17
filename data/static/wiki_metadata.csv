@@ -1,0 +1,30 @@
+wiki,server_name,language_code,project_family,project_label,geo_label,latitude,longitude
+enwiki,en.wikipedia.org,en,wikipedia,English Wikipedia,United States / English,39.8283,-98.5795
+dewiki,de.wikipedia.org,de,wikipedia,German Wikipedia,Germany,51.1657,10.4515
+frwiki,fr.wikipedia.org,fr,wikipedia,French Wikipedia,France,46.2276,2.2137
+eswiki,es.wikipedia.org,es,wikipedia,Spanish Wikipedia,Spain,40.4637,-3.7492
+itwiki,it.wikipedia.org,it,wikipedia,Italian Wikipedia,Italy,41.8719,12.5674
+ptwiki,pt.wikipedia.org,pt,wikipedia,Portuguese Wikipedia,Brazil / Portuguese,-14.2350,-51.9253
+ruwiki,ru.wikipedia.org,ru,wikipedia,Russian Wikipedia,Russia,61.5240,105.3188
+jawiki,ja.wikipedia.org,ja,wikipedia,Japanese Wikipedia,Japan,36.2048,138.2529
+zhwiki,zh.wikipedia.org,zh,wikipedia,Chinese Wikipedia,China,35.8617,104.1954
+arwiki,ar.wikipedia.org,ar,wikipedia,Arabic Wikipedia,Arabic-speaking region,24.7136,46.6753
+ukwiki,uk.wikipedia.org,uk,wikipedia,Ukrainian Wikipedia,Ukraine,48.3794,31.1656
+plwiki,pl.wikipedia.org,pl,wikipedia,Polish Wikipedia,Poland,51.9194,19.1451
+nlwiki,nl.wikipedia.org,nl,wikipedia,Dutch Wikipedia,Netherlands,52.1326,5.2913
+svwiki,sv.wikipedia.org,sv,wikipedia,Swedish Wikipedia,Sweden,60.1282,18.6435
+simplewiki,simple.wikipedia.org,simple,wikipedia,Simple English Wikipedia,United States / Simple English,39.8283,-98.5795
+commonswiki,commons.wikimedia.org,commons,commons,Wikimedia Commons,Global Wikimedia Commons,20.0000,0.0000
+wikidatawiki,www.wikidata.org,mul,wikidata,Wikidata,Global Wikidata,47.3769,8.5417
+metawiki,meta.wikimedia.org,mul,meta,Meta-Wiki,Global Meta-Wiki,20.0000,0.0000
+mediawikiwiki,www.mediawiki.org,mul,mediawiki,MediaWiki,Global MediaWiki,37.7749,-122.4194
+specieswiki,species.wikimedia.org,mul,wikispecies,Wikispecies,Global Wikispecies,-1.2921,36.8219
+incubatorwiki,incubator.wikimedia.org,mul,incubator,Wikimedia Incubator,Global Incubator,20.0000,0.0000
+outreachwiki,outreach.wikimedia.org,mul,outreach,Wikimedia Outreach,Global Outreach,20.0000,0.0000
+enwiktionary,en.wiktionary.org,en,wiktionary,English Wiktionary,United States / English,39.8283,-98.5795
+enwikibooks,en.wikibooks.org,en,wikibooks,English Wikibooks,United States / English,39.8283,-98.5795
+enwikinews,en.wikinews.org,en,wikinews,English Wikinews,United States / English,39.8283,-98.5795
+enwikiquote,en.wikiquote.org,en,wikiquote,English Wikiquote,United States / English,39.8283,-98.5795
+enwikisource,en.wikisource.org,en,wikisource,English Wikisource,United States / English,39.8283,-98.5795
+enwikiversity,en.wikiversity.org,en,wikiversity,English Wikiversity,United States / English,39.8283,-98.5795
+enwikivoyage,en.wikivoyage.org,en,wikivoyage,English Wikivoyage,United States / English,39.8283,-98.5795

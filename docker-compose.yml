@@ -1,0 +1,229 @@
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.1
+    container_name: wikimedia-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: wikimedia-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,PLAINTEXT_HOST://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  kafka-init:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: wikimedia-kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    command:
+      - bash
+      - -lc
+      - |
+        kafka-topics --bootstrap-server kafka:29092 \
+          --create --if-not-exists \
+          --topic wikimedia.recentchange.raw \
+          --partitions 3 \
+          --replication-factor 1
+        kafka-topics --bootstrap-server kafka:29092 --describe --topic wikimedia.recentchange.raw
+
+  namenode:
+    image: bde2020/hadoop-namenode:2.0.0-hadoop2.7.4-java8
+    container_name: wikimedia-namenode
+    volumes:
+      - namenode:/hadoop/dfs/name
+    environment:
+      CLUSTER_NAME: wikimedia-demo
+    env_file:
+      - ./docker/hadoop-hive.env
+    ports:
+      - "50070:50070"
+
+  datanode:
+    image: bde2020/hadoop-datanode:2.0.0-hadoop2.7.4-java8
+    container_name: wikimedia-datanode
+    depends_on:
+      - namenode
+    volumes:
+      - datanode:/hadoop/dfs/data
+    environment:
+      SERVICE_PRECONDITION: "namenode:50070"
+    env_file:
+      - ./docker/hadoop-hive.env
+    ports:
+      - "50075:50075"
+
+  hive-metastore-postgresql:
+    image: bde2020/hive-metastore-postgresql:2.3.0
+    container_name: wikimedia-hive-metastore-postgresql
+    volumes:
+      - hive-metastore-postgresql:/var/lib/postgresql/data
+
+  hive-metastore:
+    image: bde2020/hive:2.3.2-postgresql-metastore
+    container_name: wikimedia-hive-metastore
+    depends_on:
+      - namenode
+      - datanode
+      - hive-metastore-postgresql
+    env_file:
+      - ./docker/hadoop-hive.env
+    command: /opt/hive/bin/hive --service metastore
+    environment:
+      SERVICE_PRECONDITION: "namenode:50070 datanode:50075 hive-metastore-postgresql:5432"
+    ports:
+      - "9083:9083"
+
+  hive-server:
+    image: bde2020/hive:2.3.2-postgresql-metastore
+    container_name: wikimedia-hive-server
+    depends_on:
+      - hive-metastore
+    env_file:
+      - ./docker/hadoop-hive.env
+    environment:
+      SERVICE_PRECONDITION: "hive-metastore:9083"
+    volumes:
+      - ./hive:/opt/project/hive:ro
+    ports:
+      - "10000:10000"
+
+  spark-master:
+    image: bde2020/spark-master:2.4.5-hadoop2.7
+    container_name: wikimedia-spark-master
+    depends_on:
+      - namenode
+      - datanode
+      - hive-metastore
+      - kafka
+    env_file:
+      - ./docker/hadoop-hive.env
+    environment:
+      INIT_DAEMON_STEP: setup_spark
+    ports:
+      - "7077:7077"
+      - "8080:8080"
+
+  spark-worker:
+    image: bde2020/spark-worker:2.4.5-hadoop2.7
+    container_name: wikimedia-spark-worker
+    depends_on:
+      - spark-master
+    env_file:
+      - ./docker/hadoop-hive.env
+    environment:
+      SPARK_MASTER: spark://spark-master:7077
+      SPARK_WORKER_CORES: 2
+      SPARK_WORKER_MEMORY: 2g
+      PYSPARK_PYTHON: python3
+    ports:
+      - "8081:8081"
+
+  spark-worker-2:
+    image: bde2020/spark-worker:2.4.5-hadoop2.7
+    container_name: wikimedia-spark-worker-2
+    depends_on:
+      - spark-master
+    env_file:
+      - ./docker/hadoop-hive.env
+    environment:
+      SPARK_MASTER: spark://spark-master:7077
+      SPARK_WORKER_CORES: 2
+      SPARK_WORKER_MEMORY: 2g
+      PYSPARK_PYTHON: python3
+    ports:
+      - "8082:8081"
+
+  spark-submit:
+    image: bde2020/spark-submit:2.4.5-hadoop2.7
+    profiles:
+      - jobs
+    depends_on:
+      - spark-master
+      - spark-worker
+      - spark-worker-2
+      - hive-metastore
+      - kafka
+    env_file:
+      - ./docker/hadoop-hive.env
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      RAW_TOPIC: wikimedia.recentchange.raw
+      HIVE_DATABASE: wikimedia_analytics
+      HIVE_METASTORE_URI: thrift://hive-metastore:9083
+      HDFS_METADATA_PATH: hdfs://namenode:8020/data/static/wiki_metadata.csv
+      SPARK_CHECKPOINT_DIR: hdfs://namenode:8020/tmp/spark-checkpoints/wikimedia_analytics
+      SPARK_WAREHOUSE_DIR: hdfs://namenode:8020/user/hive/warehouse
+      WINDOW_DURATION: 1 minute
+      TRIGGER_INTERVAL: 10 seconds
+      ANOMALY_THRESHOLD: 5000
+      PYSPARK_PYTHON: python3
+      PYSPARK_DRIVER_PYTHON: python3
+    volumes:
+      - ./spark:/app/spark:ro
+      - spark-ivy-cache:/root/.ivy2
+    working_dir: /app
+    entrypoint: ["/bin/bash", "/app/spark/submit_stream.sh"]
+
+  producer:
+    build:
+      context: .
+      dockerfile: docker/producer.Dockerfile
+    profiles:
+      - jobs
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_TOPIC: wikimedia.recentchange.raw
+      STREAM_URL: https://stream.wikimedia.org/v2/stream/recentchange
+      USER_AGENT: MIU-BigData-FinalProject/1.0 (student demo; contact@example.com)
+      MAX_MESSAGES: 0
+      WIKI_FILTER: ""
+
+  streamlit:
+    build:
+      context: .
+      dockerfile: docker/dashboard.Dockerfile
+    container_name: wikimedia-streamlit
+    depends_on:
+      - hive-server
+    environment:
+      HIVE_HOST: hive-server
+      HIVE_PORT: 10000
+      HIVE_DATABASE: wikimedia_analytics
+      HIVE_USERNAME: hive
+      HIVE_AUTH: NOSASL
+      REFRESH_SECONDS: 30
+    ports:
+      - "8501:8501"
+
+volumes:
+  namenode:
+  datanode:
+  hive-metastore-postgresql:
+  spark-ivy-cache:
